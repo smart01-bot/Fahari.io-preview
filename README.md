@@ -39,3 +39,8 @@ node tests/preview.test.cjs
 ## Source reference
 
 Adapted as a **light-mode standalone demonstration** after inspecting the original [`smart01-bot/fahari-frontend`](https://github.com/smart01-bot/fahari-frontend), branch `main`, commit `63328327c77d0aae0e28a98e0b81d8876cb7bfd6`. The source includes mock authentication and an API pointing to `127.0.0.1:8000`; this preview intentionally includes neither.
+
+
+## Portfolio walkthrough mode
+
+The embedded portfolio uses `?portfolioTour=1` to cycle through Overview, Upload Center, Tax Returns, Reports, Notifications and Settings. The tour is read-only: it does not add sample documents or create reports. Any pointer or keyboard input stops autoplay and leaves the visitor in control. Reduced-motion preferences disable it.

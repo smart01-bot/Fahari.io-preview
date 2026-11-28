@@ -3,6 +3,11 @@
   'use strict';
   const M = window.FahariModel;
   const root = document.getElementById('app');
+  const portfolioTourRequested = new URLSearchParams(window.location.search).get('portfolioTour') === '1';
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let portfolioTourActive = portfolioTourRequested && !reduceMotion;
+  let portfolioTourTimer = null;
+  let portfolioTourIndex = 0;
   let state = M.initial();
   const $ = M.safeText;
   const NAV = [
@@ -63,6 +68,8 @@
     </aside>`;
   }
   function topbar(){return `<header class="topbar"><div class="topbar-left"><button class="icon-btn mobile-menu" data-action="menu-open" aria-label="Open navigation">${icon('menu',21)}</button><span class="breadcrumbs">Workspace <span>/</span> <strong>${labels[state.page]}</strong></span></div><div class="topbar-actions"><span class="sample-pill"><span class="sample-pulse"></span> DEMO · 2024 SAMPLE DATA</span><button class="icon-btn notify-btn" title="Notifications" aria-label="Notifications" data-page="notifications">${icon('bell',19)}${M.unread(state.notifications)?'<b class="notify-dot"></b>':''}</button><button class="profile-chip" data-page="settings" aria-label="Open demo settings"><span class="profile-avatar">DA</span><span class="profile-text">Demo Admin<small>Preview account</small></span>${icon('chevron',15)}</button></div></header>`}
+  function previewTourBadge(){return portfolioTourActive?`<button type="button" class="portfolio-preview-tour" data-pause-preview-tour><span class="tour-pulse"></span><span><b>LIVE WALKTHROUGH</b><small>Tap to take control</small></span></button>`:'';}
+  function stopPortfolioTour(){if(!portfolioTourActive)return;portfolioTourActive=false;window.clearInterval(portfolioTourTimer);root.querySelector('[data-pause-preview-tour]')?.remove();}
   function shell(){return `<div class="app-shell">${sidebar()}${state.mobileMenu?'<div class="menu-scrim" data-action="menu-close"></div>':''}<div class="app-main">${topbar()}<main class="content" id="main-content">${renderPage()}</main><footer class="main-footer"><span>Fahari.io · Independent interactive preview</span><span>Illustrative data only · No backend connected</span></footer></div></div>${state.toast?`<div class="toast" role="status">${icon('check',17)}<span>${$(state.toast)}</span><button aria-label="Dismiss notification" data-action="toast-close">${icon('close',14)}</button></div>`:''}${renderModal()}`;}
   function heading(kicker,title,subtitle,right=''){return `<div class="page-heading"><div><p class="eyebrow">${kicker}</p><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div>${right?`<div class="heading-actions">${right}</div>`:''}</div>`;}
   function metricTile(label,value,iconName,description,chart,color){return `<div class="metric-tile"><div class="metric-head"><span>${label}</span><span class="metric-icon">${icon(iconName,19)}</span></div><strong>${value}</strong><div class="metric-bottom"><span>${description}</span>${sparkline(chart,color)}</div></div>`;}
@@ -156,7 +163,7 @@
   }
   function showToast(message){state.toast=message; render();}
   function navigate(page){if(!['overview','upload','returns','reports','notifications','settings'].includes(page))return;state.page=page;state.mobileMenu=false;state.modal=null;state.toast='';history.replaceState(null,'',`#${page}`);render();window.scrollTo({top:0,behavior:'instant'});}
-  function render(){root.innerHTML=shell();document.body.classList.toggle('modal-active',!!state.modal);}
+  function render(){root.innerHTML=previewTourBadge()+shell();document.body.classList.toggle('modal-active',!!state.modal);}
   function handleAction(action,node){
     if(action==='menu-open'){state.mobileMenu=true;render();return;}
     if(action==='menu-close'){state.mobileMenu=false;render();return;}
@@ -174,7 +181,10 @@
     if(action==='mark-all-read'){state.notifications=state.notifications.map(n=>({...n,read:true}));showToast('All demo notifications marked as read.');return;}
     if(action==='download-sample-csv'){const rows=[['Fahari.io DEMO ONLY — Jan-Jun 2024 illustrative figures'],['Month','Example revenue TZS','Example expenses TZS'],...M.MONTHS.map((m,i)=>[m+' 2024',M.REVENUE[i],M.EXPENSES[i]])];const csv=rows.map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='fahari-DEMO-ONLY-2024.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),500);showToast('Downloaded clearly labelled demo CSV.');return;}
   }
+  root.addEventListener('pointerdown',e=>{if(portfolioTourActive&&!e.target.closest('[data-pause-preview-tour]'))stopPortfolioTour();},true);
+  root.addEventListener('keydown',e=>{if(portfolioTourActive&&!e.target.closest('[data-pause-preview-tour]'))stopPortfolioTour();},true);
   root.addEventListener('click',(e)=>{
+    if(e.target.closest('[data-pause-preview-tour]')){stopPortfolioTour();return;}
     const page=e.target.closest('[data-page]');if(page){navigate(page.dataset.page);return;}
     const metric=e.target.closest('[data-metric]');if(metric){state.metric=metric.dataset.metric;render();return;}
     const rt=e.target.closest('[data-returntype]');if(rt){state.returnType=rt.dataset.returntype;state.returnSearch='';navigate('returns');return;}
@@ -212,4 +222,8 @@
   window.addEventListener('hashchange',()=>{const page=location.hash.slice(1);if(page!==state.page&&['overview','upload','returns','reports','notifications','settings'].includes(page)){state.page=page;render();}});
   const starting=location.hash.slice(1);if(['overview','upload','returns','reports','notifications','settings'].includes(starting))state.page=starting;
   render();
+  if(portfolioTourActive){
+    const tourPages=['upload','returns','reports','notifications','settings','overview'];
+    portfolioTourTimer=window.setInterval(()=>{if(!portfolioTourActive)return;navigate(tourPages[portfolioTourIndex++%tourPages.length]);},6800);
+  }
 })();

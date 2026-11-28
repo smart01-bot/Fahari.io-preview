@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+assert.match(app,/portfolioTour/);
+assert.match(app,/prefers-reduced-motion/);
+assert.match(app,/pointerdown/);
+assert.match(app,/data-pause-preview-tour/);
+for(const page of ["'upload'","'returns'","'reports'","'notifications'","'settings'"]) assert.ok(app.includes(page));
+assert.match(css,/portfolio-preview-tour/);
+console.log('Fahari.io portfolio auto-tour checks passed.');
